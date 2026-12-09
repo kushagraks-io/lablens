@@ -1,93 +1,178 @@
-<p align="center"><img src="app/icon.svg" width="64" height="64" alt=""></p>
+<div align="center">
 
-<h1 align="center">LabLens</h1>
-<p align="center"><strong>Clarity Between Appointments</strong></p>
-<p align="center">Turn blood-test PDFs into a timeline you can trace back to the original reports. See what changed and bring better questions to your next appointment.</p>
+# LabLens
 
-<p align="center"><a href="#quick-start">Quick start</a> · <a href="#try-the-demo">Try the demo</a> · <a href="#how-silent-drift-works">Silent Drift</a> · <a href="#privacy-and-data">Privacy</a></p>
+**Clarity Between Appointments**
 
-![LabLens landing page showing a fictional ferritin result falling from 100 to 65 ng/mL across three visits](docs/images/landing.png)
+[![Live Demo on Netlify](https://img.shields.io/badge/Live_Demo-Netlify-10463A?style=for-the-badge&logo=netlify&logoColor=white)](https://lablens-01.netlify.app/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-171B2C?style=for-the-badge&logo=nextdotjs)](./app/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](./engines/)
+[![Recharts](https://img.shields.io/badge/Charts-Recharts-177963?style=for-the-badge)](./components/chart.tsx)
+[![IndexedDB](https://img.shields.io/badge/Storage-IndexedDB-4D6858?style=for-the-badge)](./services/storage.ts)
 
-## What you can do
+*A browser-based workspace for organizing blood-test PDFs, comparing verified results across visits, and preparing questions for your next appointment.*
 
-| Step | What LabLens does |
+[Live Demo](https://lablens-01.netlify.app/) · [Walkthrough](#live-demo--2-minute-walkthrough) · [Architecture](#system-architecture) · [Deployment](#deployment)
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Live Demo & 2-Minute Walkthrough](#live-demo--2-minute-walkthrough)
+- [Tech Stack](#tech-stack)
+- [System Architecture](#system-architecture)
+- [Installation & Setup](#installation--setup)
+- [Environment Variables](#environment-variables)
+- [Testing & Verification](#testing--verification)
+- [Project Structure](#project-structure)
+- [Documentation Index](#documentation-index)
+- [Privacy, Data Provenance & Safety](#privacy-data-provenance--safety)
+- [Deployment](#deployment)
+- [Roadmap](#roadmap)
+
+---
+
+## Overview
+
+Blood-test results often arrive in separate PDFs from different labs. LabLens brings those reports together so you can see how a measurement changed, compare compatible results, and check each point against its source.
+
+- **From PDF to timeline.** Import several reports, review the extracted values, and verify them before they enter the analysis.
+- **Changes between visits.** Compare results in their original units or on a common scale. Silent Drift flags movement toward a reported boundary while the latest result remains within range.
+- **Appointment preparation.** Turn your report history into a one-page Doctor Brief with key changes and questions to discuss.
+
+![LabLens landing page with a fictional ferritin trend](docs/images/landing.png)
+
+---
+
+## Key Features
+
+### 1. Report Import & Verification
+
+- **Multiple PDFs.** Drop in lab reports and track extraction progress. PDF.js reads text in the browser, with English OCR for pages that contain little or no text.
+- **Source-linked results.** Review dates, units, reference intervals, and extracted values. Open the original page or correct a measurement before verifying it.
+
+### 2. Health Timeline & Silent Drift
+
+- **Cross-lab normalization.** Compare 25 supported biomarker entries using documented conversions. Each reading keeps its source value, unit, and interval.
+- **Interactive chart.** Filter by date, switch between original and normalized units, or overlay a second biomarker on its own axis. Click a point to inspect its source.
+- **Explainable trends.** Silent Drift compares the first and latest verified, comparable readings on different dates. The latest reading must stay within the lab’s reported interval and close at least 20% of its original distance to the relevant boundary. You can raise the threshold in Settings.
+
+For example, fictional ferritin falls from **100 to 65 ng/mL** against a latest interval of **30–150 ng/mL**. That is a **35% drop in value** and a **50% reduction in distance to the lower boundary**.
+
+### 3. Doctor Brief
+
+- Generate a one-page summary with the report timeline, original measurements, and changes worth discussing.
+- Preview, print, or download the brief as a PDF.
+
+### 4. Privacy Center
+
+- Manage browser-local reports, preview text with common identifiers masked, and export or delete your records.
+- Use optional Gemini extraction from the local server only after reviewing and approving the text for that request.
+
+---
+
+## Live Demo & 2-Minute Walkthrough
+
+**Production site** · [lablens-01.netlify.app](https://lablens-01.netlify.app/)
+
+1. **Load the fictional reports.** Open the [demo workspace](https://lablens-01.netlify.app/workspace/#demo) and select **Load Demo Data**. The three reports span July 2025 to September 2026.
+2. **Open Silent Drift.** Vitamin D and ferritin move toward their lower boundaries. The same dataset includes stable results and a fictional ALT measurement above its lab’s stated interval.
+3. **Compare two biomarkers.** In **Health Timeline**, select **Vitamin D (25-OH)** and compare it with **Ferritin**. Click a data point to inspect the source snippet and original page.
+4. **Open Doctor Brief.** Preview the one-page summary and try the print or PDF export.
+
+![Health Timeline comparing fictional vitamin D and ferritin readings on two axes](docs/images/health-timeline.png)
+
+<details>
+<summary>Preview a fictional Doctor Brief</summary>
+
+![One-page Doctor Brief showing a fictional report timeline, measurements, and questions for a clinician](docs/images/doctor-brief.png)
+
+</details>
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
 | --- | --- |
-| **Import reports** | Drop in multiple blood-test PDFs. LabLens extracts text locally with PDF.js and uses English OCR for pages with little or no text. |
-| **Verify the results** | Review extracted dates, values, units and reference intervals. Open the original page and correct or add measurements before including the report in analysis. |
-| **Compare visits** | Plot compatible readings in a common unit, switch to original units, or overlay a second biomarker on its own axis. Chart points open their source evidence. |
-| **Review the changes** | See out-of-range results, possible Silent Drift, and stable readings in one view. LabLens separately identifies insufficient history and incompatible results. |
-| **Prepare for an appointment** | Preview, print or download a one-page Doctor Brief with a report timeline, original values, key changes and questions based on your results. |
+| **Frontend** | Next.js App Router, React, TypeScript, Lucide |
+| **Document Processing** | PDF.js, Tesseract.js, Zod |
+| **Browser Storage** | IndexedDB via Dexie |
+| **Analytics & Export** | Deterministic TypeScript rules, Recharts, jsPDF |
+| **Optional Extraction** | Node.js loopback proxy and Gemini Structured Outputs |
+| **Testing & Hosting** | Vitest, Playwright, Netlify static hosting |
 
-## Quick start
+---
 
-Use Node.js 22.13 or newer and a current browser.
+## System Architecture
 
-```sh
+```mermaid
+flowchart LR
+  PDF["Lab report PDF"] --> READ["PDF.js and local OCR"]
+  READ --> REVIEW["Review and verify measurements"]
+  REVIEW --> DB[("Browser IndexedDB")]
+  DB --> RULES["Unit normalization and drift rules"]
+  RULES --> TIMELINE["Health Timeline and Silent Drift"]
+  RULES --> BRIEF["Printable Doctor Brief"]
+  READ -. "Optional: review and approve masked text" .-> GEMINI["Loopback proxy and Gemini"]
+  GEMINI -. "Source-matched suggestions" .-> REVIEW
+```
+
+The static host serves the app and its worker files. In the default workflow, the browser reads and stores the reports and runs the trend calculations.
+
+---
+
+## Installation & Setup
+
+### Prerequisites
+
+- Node.js 22.13 or newer
+- A current browser
+- Repository access to clone from GitHub
+
+### 1. Start the web app
+
+```bash
 git clone https://github.com/kushagraks-io/lablens.git
 cd lablens
 npm ci
 npm run dev
 ```
 
-Open [LabLens locally](http://localhost:3000). Choose **Get Started** to open the workspace. The default browser workflow requires no account or API key.
+Open [localhost:3000](http://localhost:3000). The default workflow requires no account or API key.
 
-## Try the demo
+### 2. Enable optional Gemini extraction
 
-1. Click **Load Demo Data** in the workspace. Three fictional reports span July 2025 to September 2026.
-2. Open **Silent Drift**. The demo shows vitamin D and ferritin moving toward their lower boundaries, stable markers, and an ALT result above its sample lab’s interval.
-3. In **Health Timeline**, select **Vitamin D (25-OH)** and compare it with **Ferritin**. Click either line’s data points to inspect the reported value, lab, source snippet and original page.
-4. Open **Doctor Brief** to see how those results become a one-page appointment summary.
+Set the variables below in your server environment, build the app, and start the loopback proxy.
 
-![LabLens Health Timeline comparing fictional vitamin D and ferritin results on two axes with a shaded reference interval](docs/images/health-timeline.png)
-
-<details>
-<summary>Preview the one-page Doctor Brief</summary>
-
-![A fictional Doctor Brief showing the report timeline, key changes, original results and questions for a clinician](docs/images/doctor-brief.png)
-
-</details>
-
-## How Silent Drift works
-
-Silent Drift compares the first and latest verified, comparable readings on different dates. The latest reading must stay within its lab’s reported interval and close **at least 20% of the original distance** to the relevant boundary of that interval. You can raise the threshold in **Settings**.
-
-In the fictional ferritin example, the result falls from **100 to 65 ng/mL** and the latest lab reports an interval of **30–150 ng/mL**. The result declined **35%**, while its distance to the lower boundary fell from **70 to 35 ng/mL**, closing **50%** of the original gap. LabLens reports those two percentages separately.
-
-The normalization registry covers 25 routine biomarker entries. It applies documented conversions to compatible results while keeping the original value, unit and reference interval attached to each reading. [Labcorp SI conversion table](https://www.labcorp.com/test-menu/resources/si-unit-conversion-table) · [NIH vitamin D fact sheet](https://ods.od.nih.gov/pdf/factsheets/vitamind-consumer.pdf#page=2) · [NGSP–IFCC equation](https://ngsp.org/ifccngsp.asp)
-
-> LabLens provides informational trend analysis and consultation preparation. It does not diagnose, treat, or replace professional medical advice.
-
-## Privacy and data
-
-- **Default processing and storage.** PDFs, extracted text and measurements are processed in your browser and saved in its IndexedDB. The host serves the application and worker files. Browser extensions, shared-device access or clearing site data can affect your records.
-- **Your controls.** **Privacy Center** previews text with common identifiers masked, exports records, and deletes a single report or all local health data. Review scrubbed text before sharing it.
-- **Import limits.** Files can be up to 20 MB and 30 pages. Password protection and unusual layouts can require manual review or prevent extraction. Supported originals remain available after a failed extraction so you can download or retry them.
-
-### Optional Gemini extraction
-
-Gemini is an opt-in alternative during review. The optional loopback server requires `GEMINI_API_KEY` and `GEMINI_MODEL` as **server environment variables**. Choose a model that supports structured outputs.
-
-```sh
+```bash
 npm run build
-# Set GEMINI_API_KEY and GEMINI_MODEL in your terminal environment first.
 LABLENS_PORT=4174 npm run start:ai
 ```
 
-Open the [local Gemini-enabled preview](http://127.0.0.1:4174). In a personal report’s review panel, expand **Optional Gemini extraction**. Edit and approve the text for that attempt. The configured server sends only the reviewed text and page numbers to Google. Proposed measurements must match a cited line in the reviewed text and the local original, and they still require manual verification. The supplied proxy is intended for a local demo. A hosted proxy needs its own authentication and privacy review. [Gemini Structured Outputs](https://ai.google.dev/gemini-api/docs/structured-output)
+Open the [local Gemini-enabled preview](http://127.0.0.1:4174). In a personal report’s review panel, expand **Optional Gemini extraction**, review the editable text, and approve the request. The proxy sends only the approved text and page numbers. Suggestions must match a cited source line and still require verification. [Gemini Structured Outputs](https://ai.google.dev/gemini-api/docs/structured-output)
 
-## Project structure
+---
 
-| Area | Stack and source |
-| --- | --- |
-| Interface | Next.js App Router, React, TypeScript and Lucide in [`app/`](app/) and [`components/`](components/) |
-| PDF ingestion and storage | PDF.js, Tesseract.js, Zod and Dexie in [`services/`](services/) |
-| Analytics | Deterministic parsing, normalization and drift rules in [`engines/`](engines/) |
-| Charts and print | Recharts and jsPDF in [`components/chart.tsx`](components/chart.tsx) and [`services/export.ts`](services/export.ts) |
-| Demo and tests | Fictional reports in [`data/`](data/), with Vitest and Playwright checks in [`tests/`](tests/) |
+## Environment Variables
 
-### Build and verify
+These apply to the optional local Gemini proxy. Keep credentials in the server environment.
 
-```sh
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Server-side API key | Required to enable the proxy |
+| `GEMINI_MODEL` | Model that supports structured outputs | Required to enable the proxy |
+| `LABLENS_PORT` | Local proxy port | `4173` |
+
+---
+
+## Testing & Verification
+
+```bash
 npm run typecheck
 npm test
 npm run build
@@ -95,13 +180,63 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser suite covers PDF extraction and OCR, report correction, source previews, chart overlays, one-page print and PDF export, mobile navigation, deletion, and consent for mocked Gemini extraction.
+Browser tests cover PDF extraction, OCR, report correction, source previews, two-marker overlays, one-page print and PDF export, mobile navigation, local data deletion, and consent for mocked Gemini extraction.
 
-### Deploy the static app
+---
 
-```sh
+## Project Structure
+
+```text
+lablens/
+├── app/             # Landing page, workspace routes, and styles
+├── components/      # Report review, charts, source drawer, and workspace UI
+├── data/            # Fictional demo reports and PDF fixtures
+├── docs/images/     # Screenshots with fictional demo data
+├── engines/         # Parsing, unit normalization, and Silent Drift rules
+├── scripts/         # Worker asset setup and optional local Gemini server
+├── services/        # Ingestion, storage, and Doctor Brief export
+├── tests/           # Unit and browser workflow tests
+└── types/           # Report, measurement, and preference types
+```
+
+---
+
+## Documentation Index
+
+- [Demo walkthrough](#live-demo--2-minute-walkthrough) · What to try in the hosted app
+- [System architecture](#system-architecture) · How reports, extraction, and analytics connect
+- [Silent Drift rules](engines/drift.ts) and [normalization registry](engines/normalization.ts) · Calculations and conversion provenance
+- [Extraction schema](services/ai-schema.mjs) and [local Gemini proxy](scripts/ai-server.mjs) · Optional extraction contract and server
+- [Deployment](#deployment) · Static hosting instructions
+
+---
+
+## Privacy, Data Provenance & Safety
+
+- **Fictional demo data.** The sample reports and README screenshots use synthetic measurements. Demo PDFs are generated from the same fixtures as the displayed results.
+- **Browser-local records.** Personal PDFs and results are stored in IndexedDB in the active browser profile. Shared-device access, browser extensions, or clearing site data can affect those records.
+- **Consent-gated extraction.** The optional Gemini path requires review of the text and explicit consent for each request. Local masking can miss identifiers.
+- **Import limits.** PDFs can be up to 20 MB and 30 pages. Unusual layouts or password protection can prevent extraction. Check the original report before verifying a result.
+
+> LabLens provides informational trend analysis and consultation preparation. It does not diagnose, treat, or replace professional medical advice.
+
+---
+
+## Deployment
+
+The live site is hosted on [Netlify](https://lablens-01.netlify.app/). For a static deployment, run `npm run build` and publish the generated `out/` directory. Serve it at the root of an HTTPS origin, keep `/workspace/` available as a directory index, and serve the `/engine/` worker assets on the same origin. [Next.js static export guide](https://nextjs.org/docs/app/guides/static-exports)
+
+To preview the production build locally:
+
+```bash
 npm run build
 npm run start -- --listen tcp://127.0.0.1:4173
 ```
 
-The production build is written to `out/`. Serve it at the root of an HTTPS origin with directory indexing for `/workspace/`. Keep the bundled PDF and OCR workers under `/engine/` on the same origin. [Next.js static export guide](https://nextjs.org/docs/app/guides/static-exports)
+---
+
+## Roadmap
+
+- Improve extraction for multi-column reports and add more OCR languages.
+- Expand the normalization registry as additional unit conversions are reviewed.
+- Add coverage for more report layouts and reference-interval formats.
